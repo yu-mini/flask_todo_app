@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <script>
+        function search_button_task(){
+            const value = document.getElementById("search_input").value;
+            if (value){
+                location.href = "?search=" + value;
+            }
+            else {
+                location.href = "/";
+            }
+        }
+    </script>
+    <style>
+        .circle {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: inline-block;
+
+          }
+    </style>
+</head>
+
+<body>
+    {% extends "base.html" %}
+    {% block content %}
+    <div class="container text-center">
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="input-group me-5">
+                <input type="text" id="search_input" class="form-control" placeholder="タスクを検索..." aria-label="タスクの検索" aria-describedby="button-addon2">
+                <button class="btn btn-outline-secondary" type="button" onclick="search_button_task()"><i class="bi bi-search"></i></button>
+            </div>
+            <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#create_task_modal">
+                <i class="bi bi-plus-circle me-1"></i> タスクを追加
+            </button>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <div class="d-flex">
+                <button id="edit_button" class="btn btn-outline-dark btn-sm" onclick="edit_task_start()">編集</button>
+                <button hidden id="multi_delete" class="btn btn-danger btn-sm ms-2" onclick="delete_multiple()">選択したタスクを削除</button>
+            </div>
+            <div class="dropdown">
+                <a class="btn btn-outline-dark dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  {{sort_title}}
+                </a>
+                <ul class="dropdown-menu">
+                  <li><a class="dropdown-item" href="{{href_url}}sort=task">タスク名</a></li>
+                  <li><a class="dropdown-item" href="{{href_url}}sort=deadline">締切期限</a></li>
+                  <li><a class="dropdown-item" href="{{href_url}}sort=task_color">タスクカラー</a></li>
+                  <li><a class="dropdown-item" href="{{href_url}}sort=created_at">作成日時</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="border rounded shadow-sm p-3">
+            <h2>削除済みのタスク</h2>
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th hidden name="checkbox_th"></th>
+                        <th>id</th>
+                        <th>タスク名</th>
+                        <th>締切日時</th>
+                        <th>作成日時</th>
+                        <th>タスクカラー</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in my_tasks: %}
+                        <tr id="tr_task_{{ task.id }}" data-pin="0">
+                            <td hidden name="checkbox_tr">
+                                <input class="form-check-input" name="task_checkbox" type="checkbox" data-id="{{ task.id }}">
+                            </td>
+                            <td name="id">{{ task.id }}</td>
+                            <td name="name">{{ task.name }}</td>
+                            <td name="deadline">{{ task.deadline }}</td>
+                            <td name="created_at">{{ task.created_at }}</td>
+                            <td name="color">
+                                <a href="{{href_url}}color={{ task.color | replace('#', '') }}">
+                                    <div id="circle" class="circle" data-color="{{ task.color }}">
+                                    </div>
+                                </a>
+                            </td>
+                            <td>
+                                <a href="/restore/{{ task.id }}" class="btn btn-outline-primary btn-sm">復元</a>
+                                <button class="btn btn-outline-danger btn-sm" data-id="{{ task.id }}" onclick="delete_task(this)">削除</button>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8">表示する情報がありません</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('search')){
+            search_input.value = params.get('search');
+        }
+    </script>
+    <script>
+        document.querySelectorAll('.circle').forEach(function(circle) {
+            var color = circle.getAttribute('data-color');
+            circle.style.backgroundColor = color;
+          });
+    </script>
+    <script>
+        function delete_task(e) {
+            var task_id = e.getAttribute('data-id');
+            var tr = document.getElementById("tr_task_" + task_id);
+            if (tr){
+                const myModalAlternative = new bootstrap.Modal('#delete_task_modal');
+                var delete_table = document.getElementById("delete_table_task");
+
+                var message = document.getElementById("delete_task_modal_message");
+                message.classList.add("text-danger");
+                message.textContent = "※ この操作は取り消せません。"
+
+                document.getElementById("delete_table_form").action = "/delete/" +  task_id;
+                delete_table.querySelector('th[name="id"]').textContent = task_id;
+                delete_table.querySelector('td[name="name"]').textContent = tr.querySelector('td[name="name"]').textContent;
+                delete_table.querySelector('td[name="deadline"]').textContent = tr.querySelector('td[name="deadline"]').textContent;
+                myModalAlternative.show()
+            }
+        }
+    </script>
+    <script>
+        function update_task(e){
+            var task_id = e.getAttribute('data-id');
+            var tr = document.getElementById("tr_task_" + task_id);
+            var update_task_modal_div = document.getElementById("update_task_modal_div");
+            if (tr){
+                var is_pin = tr.getAttribute('data-pin');
+                var is_shared = tr.querySelector('td[name="is_shared"]').textContent.replace(/\s+/g, "")
+                var color_value = tr.querySelector('td[name="color"]').querySelector('a').querySelector('div').getAttribute('data-color');
+                document.getElementById("update_table_form").action = "/update/" +  task_id;
+                update_task_modal_div.querySelector('input[name="name"]').value = tr.querySelector('td[name="name"]').textContent;
+                update_task_modal_div.querySelector('input[name="deadline"]').value = tr.querySelector('td[name="deadline"]').textContent;
+                update_task_modal_div.querySelector('div[class="clr-field"]').style = `color: ${color_value}`;
+                update_task_modal_div.querySelector('input[name="color"]').value = color_value;
+                if (is_pin == 1){
+                    update_task_modal_div.querySelector('input[name="is_pin"]').checked = true;
+                }
+                if (is_shared == "✓"){
+                    update_task_modal_div.querySelector('input[name="is_shared"]').checked = true;
+                }
+                const myModalAlternative = new bootstrap.Modal('#update_task_modal');
+                myModalAlternative.show()    
+            }
+        }
+    </script>
+    <script>
+        function edit_task_start(){
+            var btn = document.getElementById("edit_button");
+            btn.textContent = "完了"
+            btn.setAttribute('onclick', 'edit_task_finish()');
+
+            var multi_delete_btn = document.getElementById("multi_delete");
+            multi_delete_btn.hidden = false;
+
+            var checkbox_tr = document.getElementsByName("checkbox_tr");
+            var checkbox_th = document.getElementsByName("checkbox_th");
+            checkbox_th.forEach(
+                (element) => element.hidden = false
+            )
+            checkbox_tr.forEach(
+                (element) => element.hidden = false
+                );
+        }
+
+        function edit_task_finish(){
+            var btn = document.getElementById("edit_button");
+            btn.textContent = "編集"
+            btn.setAttribute('onclick', 'edit_task_start()');
+
+            var multi_delete_btn = document.getElementById("multi_delete");
+            multi_delete_btn.hidden = true;
+
+            var checkbox_tr = document.getElementsByName("checkbox_tr");
+            var checkbox_th = document.getElementsByName("checkbox_th");
+            checkbox_th.forEach(
+                (element) => element.hidden = true
+            )
+            checkbox_tr.forEach(
+                (element) => element.hidden = true
+                );
+        }
+
+        function delete_multiple(){
+            const checked_boxes = document.querySelectorAll('input[name="task_checkbox"]:checked');
+            var form = document.getElementById("multiple_delete_table_form")
+
+            document.getElementById("multiple_delete_count_span").textContent = String(checked_boxes.length) + "件";
+
+            checked_boxes.forEach((element) => {
+                var input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "tasks[]"
+                input.value = element.getAttribute('data-id');
+                form.appendChild(input);
+            });
+
+            const myModalAlternative = new bootstrap.Modal('#multiple_delete_task_modal');
+            myModalAlternative.show()
+        }
+    </script>
+    {% endblock content %}
+</body>
+</html>

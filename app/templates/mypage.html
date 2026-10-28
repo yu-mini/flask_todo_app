@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <script>
+        function edit_button(e){
+            const input_list = document.querySelectorAll('input:disabled');
+            input_list.forEach(
+                (element) => element.disabled = false
+            )
+            e.value = "変更"
+            e.classList.replace("btn-outline-primary", "btn-primary");
+            e.onclick = () => submit_button();
+        }
+        function submit_button(){
+            document.querySelector("form").submit();
+        }
+    </script>
+</head>
+
+<body>
+    {% extends "base.html" %}
+    {% block content %}
+    <div class="d-flex justify-content-center align-items-center">
+        <div class="card" style="width: 30rem;">
+            <div class="card-body">
+                <h3 class="card-title text-center">マイページ</h3>
+                <hr>
+                <form method="post" action="/edit">
+                    <div class="row align-items-center mb-3">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">メールアドレス</label>
+                            <input disabled required type="email" class="form-control" name="email" id="email" placeholder="xxxxxx@gmail.com" value="{{ user_data.email }}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="id" class="form-label">ユーザーID</label>
+                            <input disabled required type="text" class="form-control" name="id" id="id" placeholder="ユーザーID" value="{{ user_data.id }}">
+                        </div>
+                        <div class="col-6">
+                          <label for="lastname" class="form-label">姓</label>
+                          <input disabled required type="text" name="lastname" id="lastname" placeholder="田中" class="form-control" aria-labelledby="passwordHelpInline" value="{{ user_data.lastname }}">
+                        </div>
+                        <div class="col-6">
+                            <label for="firstname" class="form-label">名</label>
+                            <input disabled required type="text" name="firstname" id="firstname" placeholder="太郎" class="form-control" aria-labelledby="passwordHelpInline" value="{{ user_data.firstname }}">
+                        </div>
+                    </div>
+                    <input class="btn btn-outline-primary w-100" type="button" value="編集" onclick="edit_button(this)">
+                </form>
+                <div class="text-center mt-3">
+                    <a class="text-primary" href="#" data-bs-toggle="modal" data-bs-target="#change_password_modal">パスワードを再設定</a>
+                </div>
+                <div class="text-center mt-3">
+                    <a class="text-danger" href="#" data-bs-toggle="modal" data-bs-target="#deactivate_modal">アカウントの削除</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="change_password_modal" tabindex="-1" aria-labelledby="change_password_modal_label" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h1 class="modal-title fs-5" id="change_password_modal_label">パスワードの再設定</h1>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="/change_password">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label">現在のパスワード</label>
+                        <input required type="password" class="form-control" name="current_password" placeholder="現在のパスワード">
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">新しいパスワード</label>
+                        <input required type="password" class="form-control" name="new_password" placeholder="新しいパスワード">
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirm_new_password" class="form-label">新しいパスワード (再確認)</label>
+                        <input required type="password" class="form-control" name="confirm_new_password" placeholder="新しいパスワード (再確認)">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
+                  <input class="btn btn-primary" type="submit" value="パスワードを変更する">
+                </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal fade" id="deactivate_modal" tabindex="-1" aria-labelledby="deactivate_modal_label" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h1 class="modal-title fs-5 text-danger" id="deactivate_modal_label">アカウントの削除</h1>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="/deactivate">
+                <div class="modal-body">
+                    <span>登録しているタスクやアカウント情報が削除されます。
+                        <br><span class="fw-bold">本当にアカウントを削除しますか？</span>
+                    </span>
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="confirm_password" class="form-label">続行するにはパスワードを入力してください。</label>
+                                <input required type="password" class="form-control" name="confirm_password" placeholder="現在のパスワード">
+                            </div>
+                            <div class="form-check">
+                                <input required class="form-check-input" name="is_confirm" type="checkbox" id="is_confirm">
+                                <label class="form-check-label" for="is_confirm">
+                                  全てのデータが削除されることを理解しました。
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
+                  <input class="btn btn-danger" type="submit" value="アカウントを削除">
+                </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endblock content %}
+</body>
+</html>

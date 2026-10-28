@@ -46,10 +46,10 @@ spec:
       name: db-pvc
   volumes:
   - hostPath:
-      path: ../../mnt/c/Users/username/exercise/app
+      path: ../../mnt/c/Users/matsu/exercise/app
       type: Directory
     name: app-pvc
   - hostPath:
-      path: ../../mnt/c/Users/username/exercise/db
+      path: ../../mnt/c/Users/matsu/exercise/db
       type: Directory
     name: db-pvc

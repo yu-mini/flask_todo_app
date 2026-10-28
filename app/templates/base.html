@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mdbassit/Coloris@latest/dist/coloris.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/gh/mdbassit/Coloris@latest/dist/coloris.min.js"></script>
+  <style>
+    .full .clr-field button {
+      border-radius: 5px;
+      }
+    .clr-open{
+      z-index: 1056 !important;
+    }
+  </style>
+  <title>{{title}}</title>
+</head>
+
+<body>
+    {% if current_user.is_authenticated: %}
+    <header>
+        <nav class="navbar navbar-expand-lg bg-body-tertiary mb-3">
+            <div class="container-fluid">
+              <a class="navbar-brand mb-0 h1" href="/">タスク一覧</a>
+              <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+              </button>
+              <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                  <li class="nav-item">
+                    <a class="nav-link" aria-current="page" href="/">自分のタスク</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="/share_tasks">共有タスク</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="/deleted_tasks">削除済のタスク</a>
+                  </li>
+                </ul>
+
+                <div class="d-flex nav-item">
+                    <div class="dropdown dropstart">
+                        <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            {{ current_user.id }} さん
+                        </button>
+                        <ul class="dropdown-menu">
+                          <li><a class="dropdown-item" href="/"><i class="bi bi-list-task me-1"></i>自分のタスク</a></li>
+                          <li><a class="dropdown-item" href="/mypage"><i class="bi bi-person-circle me-1"></i>マイページ</a></li>
+                          <li><hr class="dropdown-divider"></li>
+                          <li><a class="dropdown-item text-danger" href="/logout"><i class="bi bi-box-arrow-in-left me-1"></i>ログアウト</a></li>
+                        </ul>
+                      </div>
+                </div>
+              </div>
+            </div>
+          </nav>
+    </header>
+    {% endif %}
+    <aside>
+        <div class="container-fluid">
+            {% for message in get_flashed_messages(): %}
+            <div class="alert alert-warning alert-dismissible fade show">
+                {{ message }}
+                <button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="閉じる"></button>
+            </div>
+            {% endfor %}
+        </div>
+    </aside>
+    <main>
+        <div class="container-fluid">
+            {% block content %}
+            {% endblock content %}
+        </div>
+
+        <div class="modal fade" id="create_task_modal" tabindex="-1" aria-labelledby="create_task_modal_label" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h1 class="modal-title fs-5" id="create_task_modal_label">タスクを追加</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <form method="post" action="/create">
+                  <div class="modal-body">
+                      <div class="mb-3">
+                          <label for="input_task_label" class="form-label">タスク名</label>
+                          <input required type="text" class="form-control" name="name" placeholder="タスクを入力">
+                      </div>
+                      <div class="mb-3">
+                          <label for="input_task_label" class="form-label">締切日時</label>
+                          <input required type="datetime-local" class="form-control" name="deadline">
+                      </div>
+                      <div class="mb-3 full">
+                        <label for="input_task_label" class="form-label">タスクカラー</label>
+                        <input required class="form-control coloris instance3" id="color-picker" name="color" value="#ffcc00">
+                      </div>
+                      
+                      <div class="form-check">
+                          <input class="form-check-input" name="is_pin" type="checkbox" id="pinned_task">
+                          <label class="form-check-label" for="pinned_task">
+                            このタスクをピン留めする
+                          </label>
+                      </div>
+                      <div class="form-check">
+                          <input class="form-check-input" name="is_shared" type="checkbox" id="shared_task">
+                          <label class="form-check-label" for="shared_task">
+                            共有タスクに設定する
+                          </label>
+                      </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
+                    <input class="btn btn-primary" type="submit" value="作成">
+                  </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal fade" id="update_task_modal" tabindex="-1" aria-labelledby="update_task_modal_label" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h1 class="modal-title fs-5" id="update_task_modal_label">タスクを更新</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <form id="update_table_form" method="post" action="/update/">
+                  <div id="update_task_modal_div" class="modal-body">
+                      <div class="mb-3">
+                          <label for="input_task_label" class="form-label">タスク名</label>
+                          <input required type="text" class="form-control" name="name" placeholder="タスクを入力">
+                      </div>
+                      <div class="mb-3">
+                          <label for="input_task_label" class="form-label">締切日時</label>
+                          <input required type="datetime-local" class="form-control" name="deadline">
+                      </div>
+                      <div class="mb-3 full">
+                        <label for="input_task_label" class="form-label">タスクカラー</label>
+                        <input required class="form-control coloris instance3" id="color-picker" name="color" value="#ffcc00">
+                      </div>
+                      
+                      <div class="form-check">
+                          <input class="form-check-input" name="is_pin" type="checkbox" id="update_pinned_task">
+                          <label class="form-check-label" for="update_pinned_task">
+                            このタスクをピン留めする
+                          </label>
+                      </div>
+                      <div class="form-check">
+                          <input class="form-check-input" name="is_shared" type="checkbox" id="update_shared_task">
+                          <label class="form-check-label" for="update_shared_task">
+                            共有タスクに設定する
+                          </label>
+                      </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
+                    <input class="btn btn-primary" type="submit" value="更新">
+                  </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal fade" id="delete_task_modal" tabindex="-1" aria-labelledby="delete_task_modal_label" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h1 class="modal-title fs-5" id="delete_task_modal_label">タスクを削除</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <div class="mb-3 text-center">
+                  <span>タスクを削除しますか？<br></span>
+                  <span id="delete_task_modal_message"></span>
+                </div>
+                
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">タスク名</th>
+                      <th scope="col">締切日時</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr id="delete_table_task">
+                      <th name="id" scope="row"></th>
+                      <td name="name"></td>
+                      <td name="deadline"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                <form id="delete_table_form" method="post" action="/delete/">
+                  <button type="submit" class="btn btn-danger">タスクを削除</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal fade" id="multiple_delete_task_modal" tabindex="-1" aria-labelledby="multiple_delete_task_modal_label" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h1 class="modal-title fs-5" id="multiple_delete_task_modal_label">複数のタスクを削除</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <div class="mb-3 text-center">
+                  <span>選択された<span id="multiple_delete_count_span" class="fw-bold"></span>のタスクを削除しますか？<br></span>
+                  <span class="text-danger">※ この操作は取り消せません。</span>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                <form id="multiple_delete_table_form" method="post" action="/multiple_delete/">
+                  <button type="submit" class="btn btn-danger">タスクを削除</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+    </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script type="text/javascript">
+    Coloris({
+      el: '.coloris',
+      theme: 'polaroid',
+      swatchesOnly: true,
+      swatches: [
+        '#264653',
+        '#2a9d8f',
+        '#e9c46a',
+        '#f4a261',
+        '#e76f51',
+        '#d62828',
+        '#023e8a',
+        '#0077b6',
+        '#0096c7',
+        '#00b4d8',
+        '#48cae4'
+      ]
+    });
+  </script>
+</body>
+
+</html>
