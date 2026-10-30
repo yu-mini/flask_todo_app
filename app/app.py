@@ -1,4 +1,5 @@
 import secrets
+import os
 import smtplib
 from random import random, choice
 from flask import Flask, render_template, request, redirect, flash
@@ -22,11 +23,14 @@ login_manager.login_view = "login"
 login_manager.login_message = "ログインが必要です。"
 login_manager.init_app(app)
 
+MAIL_SERVER = os.environ.get("MAIL_SERVER", "localhost")
+MAIL_PORT = int(os.environ.get("MAIL_PORT", "1025"))
+MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "0") == "1"
+MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
+MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
+MAIL_FROM = os.environ.get("MAIL_FROM", "noreply@todo.local")
 
-smtp_server = "smtp.gmail.com"
-port = 587
-login_address = ""
-login_password = ""
+
 
 
 @login_manager.user_loader
@@ -35,25 +39,21 @@ def load_user(id):
 
 
 def send_email_task(email: str, subject: str, message_text: str):
-    server = None
+    message = MIMEMultipart()
+    message["Subject"] = subject
+    message["From"] = MAIL_FROM
+    message["To"] = email
+    message.attach(MIMEText(message_text))
     try:
-        server = smtplib.SMTP(smtp_server, port)
-        server.starttls()
-        server.login(login_address, login_password)
+        with smtplib.SMTP(MAIL_SERVER,MAIL_PORT) as server:
+            if MAIL_USE_TLS:
+                server.starttls()
+            if MAIL_USERNAME:
+                server.login(MAIL_USERNAME, MAIL_PASSWORD)
+            server.send_message(message)
+    except Exception as e:
+        app.logger.error(f"メール送信に失敗しました: {e}")
 
-        message = MIMEMultipart()
-        message["Subject"] = subject
-        message["From"] = ""
-        message["To"] = email
-        text = MIMEText(message_text)
-        message.attach(text)
-        server.send_message(message)
-
-    except Exception:
-        pass
-
-    finally:
-        server.quit()
 
 
 @app.route("/")

@@ -44,6 +44,11 @@ spec:
     volumeMounts:
     - mountPath: /var/lib/mysql
       name: db-pvc
+  - name: mail
+    image: docker.io/axllent/mailpit
+    ports:
+    - containerPort: 8025
+      hostPort: 8025
   volumes:
   - hostPath:
       path: ../../mnt/c/Users/matsu/exercise/app
