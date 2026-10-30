@@ -276,10 +276,6 @@ def register():
             flash("入力されていない項目があります。")
             return redirect("/register")
 
-        if User.query.get(request.form["id"]) is not None:
-            flash("そのユーザー名は既に利用されています。")
-            return redirect("/register")
-
         try:
             user = User.query.filter_by(email=request.form['email'].lower()).one_or_none()
         except MultipleResultsFound:
@@ -287,8 +283,17 @@ def register():
             return redirect("/register")
 
         if user:
-            flash("このメールアドレスは既に登録されています。")
+            if user.is_verified:
+                flash("このメールアドレスは既に登録されています。")
+                return redirect("/login")
+            else:
+                db.session.delete(user)
+                db.session.flush()
+
+        if User.query.get(request.form["id"]) is not None:
+            flash("そのユーザー名は既に利用されています。")
             return redirect("/register")
+
 
         mail_verify_token = secrets.token_urlsafe(64)
         generate_url = "http://localhost:5000/verify_email?token=" + mail_verify_token
@@ -305,6 +310,7 @@ def register():
         db.session.commit()
 
         send_email_task(request.form["email"], "Todoリスト メールアドレスの確認", f"ToDoリストアプリのご利用ありがとうございます。\nメールアドレスの有効性を確認するために発行されたリンクをクリックして認証してください。\n\n{generate_url}")
+        flash("確認メールを送信しました。メール内のリンクから認証してください")
         return redirect("/login")
 
 
@@ -389,6 +395,7 @@ def verify():
         try:
             user = User.query.filter_by(mail_verify_token=token, is_verified=False).one()
         except NoResultFound:
+            flash("このリンクは無効です。認証済みの場合はログインしてください。")
             return redirect("/login")
         except MultipleResultsFound:
             flash("エラーが発生しました。")
