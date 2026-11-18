@@ -112,19 +112,19 @@ def share_tasks():
 
     if sort_name == "task":
         sort_title = "タスク名"
-        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted is False)).order_by(Task.name)
+        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted == False)).order_by(Task.name)
 
     elif sort_name == "deadline":
         sort_title = "締切期限"
-        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted is False)).order_by(Task.deadline)
+        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted == False)).order_by(Task.deadline)
 
     elif sort_name == "created_at":
         sort_title = "作成日時"
-        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted is False)).order_by(Task.created_at)
+        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted == False)).order_by(Task.created_at)
 
     else:
         sort_title = "並び替え"
-        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted is False))
+        shared_tasks = Task.query.filter((Task.user != current_user) & Task.is_shared & (Task.is_deleted == False))
 
     if search_parameter:
         href_url += "search=" + search_parameter + "&"
