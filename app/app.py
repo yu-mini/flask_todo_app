@@ -13,7 +13,7 @@ from sqlalchemy.exc import NoResultFound, MultipleResultsFound
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = "mysql+pymysql://db_user:db_password@localhost/app_db"
-app.secret_key = "secrets.token_hex(32)"
+app.secret_key = os.environ.get("SECRET_KEY",secrets.token_hex(32))
 db.init_app(app)
 Migrate(app, db)
 
